@@ -149,7 +149,9 @@ def exactHistoryTable (n : Nat) :
 
 def exactHistorySeparation : (n : Nat) → Separation (exactHistoryTable n)
   | 0 => emptySeparation
-  | n+1 => exactOneSeparation.tensor (exactHistorySeparation n)
+  | n+1 => @Separation.tensor (Fin 4) (Fin 4) (Fin 12) (Fin 9)
+      (Copies (Fin 4) n) (Copies (Fin 4) n) (Copies (Fin 12) n) (Copies (Fin 9) n)
+      _ _ (copiesFintype _ n) (copiesFintype _ n) _ _ exactOneSeparation (exactHistorySeparation n)
 
 /-- No ad hoc vector assumption remains for the explicit attack, at any
     finite number of independent copies. -/

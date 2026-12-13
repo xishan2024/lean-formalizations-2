@@ -16,7 +16,7 @@ roots = ["Solution"]
 
 [[lean_lib]]
 name = "Vienna32KM"
-roots = ["BellNoKeyAdaptive", "BellNoKeyAnalysis", "BellNoKeyBlock", "BellNoKeyCertificate", "BellNoKeyCollision", "BellNoKeyCommon", "BellNoKeyCopies", "BellNoKeyGuesser", "BellNoKeyHistory", "BellNoKeyLift", "BellNoKeyMatrix", "BellNoKeyOverall", "BellNoKeyPauli", "BellNoKeyRectangular", "BellNoKeyResult", "BellNoKeySecurity", "BellNoKeySeparate", "BellNoKeyTensor", "BellNoKeyTimeline", "BellNoKeyTyped", "BellNoKeyViolation", "Challenge32M", "Solution32M", "Vienna32KM"]
+roots = ["BellNoKeyAdaptive", "BellNoKeyAnalysis", "BellNoKeyBlock", "BellNoKeyCertificate", "BellNoKeyCollision", "BellNoKeyCommon", "BellNoKeyConservation", "BellNoKeyCopies", "BellNoKeyDistillation", "BellNoKeyExecution", "BellNoKeyExtension", "BellNoKeyGuesser", "BellNoKeyHistory", "BellNoKeyLift", "BellNoKeyMatrix", "BellNoKeyOverall", "BellNoKeyPauli", "BellNoKeyProtocol", "BellNoKeyRectangular", "BellNoKeyResult", "BellNoKeySecurity", "BellNoKeySeparate", "BellNoKeyTensor", "BellNoKeyTimeline", "BellNoKeyTyped", "BellNoKeyViolation", "Challenge32M", "Solution32M", "Vienna32KM"]
 
 [[lean_lib]]
 name = "ComparatorChallenge"

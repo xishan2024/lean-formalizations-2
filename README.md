@@ -2,33 +2,59 @@
 
 Yu-Xuan Zhang
 
-Lean 4.35.0. Mathlib and transitive dependencies are pinned in the manifest.
-Run `lake build` from the project directory. Run
-`lake env lean Axioms.lean` for the theorem dependencies.
+## 32.K · Exact PR-box cost of a qutrit Bell game
 
-| Problem | Challenge | Proof |
+The game samples one of 93 incidences uniformly. The projective strategy
+on a maximally entangled pair of qutrits wins with probability one.
+For every $k \ge 0$, the optimal score with at most $k$ independent binary
+PR boxes is
+
+$$1 - \frac{1}{93\,2^k}.$$
+
+In particular, two boxes give $371/372$. The players can query the boxes
+adaptively in different local orders. For shared or private randomness,
+the seed-conditioned score must be measurable. Its integrability follows
+from the deterministic bounds.
+
+## 32.M · Bell nonlocality does not imply distillable secret key
+
+The behavior has CHSH value $2+1/1500000$. Its fixed nonsignalling
+extension assigns Eve one of eight deterministic strategies or a ninth
+flag. The certificate is checked in integer arithmetic and lifted to real
+positive semidefinite matrices for every finite number of independent copies.
+
+In a finite public conversation each party can use private randomness,
+choose fresh ports and settings adaptively, and leave ports unused.
+Each public bit selects a subtree. The path to a leaf determines the
+transcript. Summing over all leaves preserves Eve's product label law
+and gives total probability one.
+
+For every record of positive probability, Eve can guess Alice's key with
+probability at least the square of the agreement probability. Conditioning
+on any set of successful records of positive total probability gives
+
+$$(1-\varepsilon)^2 \le P_{\mathrm{guess}}(K_A\mid Z^n,T,\mathrm{pass})
+\le |K|^{-1}+\delta.$$
+
+Here $\varepsilon$ is the disagreement probability and $\delta$ is the
+total variation distance from a uniform key independent of Eve's labels
+and the transcript. For $|K|\ge 2$ the two errors cannot both tend to zero.
+
+## Lean formalization
+
+| Problem | Statement | Solution |
 | --- | --- | --- |
-| 32.K | `Challenge.lean` | `Solution.lean` |
-| 32.M | `Challenge32M.lean` | `Solution32M.lean` |
+| 32.K | [Challenge](Challenge.lean) | [Solution](Solution.lean) |
+| 32.M | [Challenge32M](Challenge32M.lean) | [Solution32M](Solution32M.lean) |
 
-**32.K.** The explicit 93-incidence qutrit game has quantum value one.
-The exact winning probability with `k` independent binary PR boxes is
-`1 - 1/(93 * 2^k)`. The upper bound includes arbitrary private seed laws.
-The projective quantum strategy is also proved.
+Lean 4.35.0 and the dependencies in `lake-manifest.json` are pinned.
+Run the following commands from the project directory.
 
-**32.M.** The explicit nonsignalling behavior has CHSH value strictly
-above two. The finite rational certificate gives a matching
-nonsignalling extension by Eve's labels. The matrix comparison and its
-collision bound hold for any number of independent copies. At any
-positive-probability public record of a finite causal local replay, a
-deterministic Eve guess has probability at least the square of Alice
-and Bob's agreement probability at that record. The model allows
-independent finite private seeds, adaptive query order, local stopping
-with unused ports padded, and ordered public messages. It does not
-model a global scheduler that proves termination or exhaustiveness for
-every unrestricted protocol. The final averaging and total-variation
-bounds are also available as separate lemmas.
+```sh
+lake build
+lake env lean Axioms.lean
+```
 
-The existing 32.K challenge file has its intentional placeholders; the
-joint proof target `Vienna32KM` imports the solutions, not that module.
-
+`Vienna32KM` imports both solutions. `ComparatorChallenge.lean` states
+the three Palomar targets independently. The placeholders in the challenge
+files are excluded from the proof target.

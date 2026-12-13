@@ -28,7 +28,7 @@ theorem exactHistoryWeight_product :
     intro a b z
     change actualWeights (inputCell a.1 b.1) z.1 * (exactHistoryTable n).weights (a.2,b.2) z.2 =
       actualWeights (inputCell a.1 b.1) z.1 * (singlePathWeights n a.2 b.2 z.2).prod
-    rw [ih]
+    exact congrArg (fun r => actualWeights (inputCell a.1 b.1) z.1 * r) (ih a.2 b.2 z.2)
 
 def historyRowMass {n : Nat} (f : Copies (Fin 4) n → ℝ)
     (j : Copies (Fin 4) n) (z : Copies (Fin 9) n) : ℝ :=

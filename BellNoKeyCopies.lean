@@ -36,16 +36,15 @@ noncomputable def MomentTable.tensor {E F I J Z W : Type*}
     (A.gap e.1) (B.gap e.2)
 
 universe u
-def Copies (I : Type u) : Nat → Type u
-  | 0 => PUnit
-  | n+1 => I × Copies I n
+def Copies (I : Type u) : Nat → Type u :=
+  Nat.rec (motive := fun _ => Type u) PUnit.{u+1} (fun _ tail => I × tail)
 
 instance copiesFintype (I : Type*) [Fintype I] (n : Nat) : Fintype (Copies I n) := by
   induction n with
   | zero => dsimp [Copies]; infer_instance
   | succ n ih =>
       letI := ih
-      dsimp [Copies]
+      change Fintype (I × Copies I n)
       infer_instance
 
 noncomputable def MomentTable.empty.{e,i,z} :
@@ -73,7 +72,8 @@ noncomputable def MomentTable.power {E I Z : Type*} [Fintype I] [Fintype Z]
     MomentTable (Copies E n) (Copies I n) (Copies Z n) :=
   match n with
   | 0 => .empty
-  | n+1 => T.tensor (T.power n)
+  | n+1 => @MomentTable.tensor E (Copies E n) I (Copies I n) Z (Copies Z n)
+      _ (copiesFintype I n) _ (copiesFintype Z n) T (T.power n)
 
 end BellNoKey
 end

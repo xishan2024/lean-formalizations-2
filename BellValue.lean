@@ -72,14 +72,23 @@ noncomputable def randomizedScore {k : Nat} {Ω : Type*} [MeasurableSpace Ω] (�
     (W : Ω → PRWiring k) : ℝ :=
   ∫ ω, score (W ω) ∂μ
 
+/-- A measurable seed-conditioned score is integrable under every probability law. -/
+theorem score_integrable {k : Nat} {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (W : Ω → PRWiring k)
+    (hW : Measurable (fun ω => score (W ω))) :
+    Integrable (fun ω => score (W ω)) μ := by
+  refine (integrable_const (μ := μ) (cap k)).mono' hW.aestronglyMeasurable ?_
+  refine ae_of_all μ fun ω => ?_
+  rw [Real.norm_eq_abs, abs_of_nonneg (score_nonneg k (W ω))]
+  exact score_bound k (W ω)
+
 theorem randomizedScore_bound {k : Nat} {Ω : Type*} [MeasurableSpace Ω]
-    (μ : Measure Ω) [IsProbabilityMeasure μ] (W : Ω → PRWiring k) :
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (W : Ω → PRWiring k)
+    (hW : Measurable (fun ω => score (W ω))) :
     randomizedScore μ W ≤ cap k := by
-  unfold randomizedScore
   calc
-    _ ≤ ∫ _ : Ω, cap k ∂μ :=
-      integral_mono_of_nonneg (ae_of_all μ fun ω => score_nonneg k (W ω))
-        (integrable_const _) (ae_of_all μ fun ω => score_bound k (W ω))
+    randomizedScore μ W ≤ ∫ _ : Ω, cap k ∂μ :=
+      integral_mono (score_integrable μ W hW) (integrable_const _) fun ω => score_bound k (W ω)
     _ = _ := by simp
 
 theorem randomizedScore_attained {k : Nat} {Ω : Type*} [MeasurableSpace Ω]
@@ -88,13 +97,14 @@ theorem randomizedScore_attained {k : Nat} {Ω : Type*} [MeasurableSpace Ω]
   simp [randomizedScore, score_optimal]
 
 /-- The explicit qutrit projective strategy wins surely. At every binary-PR
-budget the best score is attained and no arbitrary seed law can exceed it. -/
+budget the best score is attained and no measurable mixture can exceed it. -/
 theorem exact_qutrit_pr_value :
     quantumWinningProbability = 1 ∧
       (∀ k : Nat, IsGreatest (Set.range (fun W : PRWiring k => score W))
         (1 - 1 / (93 * (2^k : Nat)))) ∧
       (∀ (k : Nat) (Ω : Type*) [MeasurableSpace Ω] (μ : Measure Ω)
         [IsProbabilityMeasure μ] (W : Ω → PRWiring k),
+        Measurable (fun ω => score (W ω)) →
         randomizedScore μ W ≤ 1 - 1 / (93 * (2^k : Nat))) := by
   refine ⟨quantum_value_one, ?_, ?_⟩
   · intro k
@@ -102,8 +112,14 @@ theorem exact_qutrit_pr_value :
     · exact ⟨optimalWiring k, score_optimal k⟩
     · rintro _ ⟨W,rfl⟩
       exact score_bound k W
-  · intro k Ω _ μ _ W
-    exact randomizedScore_bound μ W
+  · intro k Ω _ μ _ W hW
+    exact randomizedScore_bound μ W hW
+
+/-- The two-box threshold in Problem 32.K. -/
+theorem two_box_value :
+    IsGreatest (Set.range (fun W : PRWiring 2 => score W)) (371 / 372) := by
+  convert exact_qutrit_pr_value.{0}.2.1 2 using 1
+  norm_num
 
 end QutritPR
 

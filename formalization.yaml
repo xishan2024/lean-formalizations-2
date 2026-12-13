@@ -3,7 +3,7 @@ project:
   name: "Vienna 32.K and 32.M: two Bell nonlocality results"
   description: >-
     Exact binary PR-box cost of an explicit qutrit game, and a nonsignalling
-    Bell-nonlocal counterexample with a quantitative key-agreement obstruction.
+    Bell-nonlocal behavior with zero distillable key under an individual attack.
   authors: ["Yu-Xuan Zhang"]
   responsible_maintainers: ["Yu-Xuan Zhang"]
   license: MIT
@@ -16,7 +16,7 @@ sources:
     location: "https://doi.org/10.5281/zenodo.25155747"
     type: technical-note
     relationship: formalizes
-  - title: "Bell nonlocality without secret key"
+  - title: "Bell nonlocality does not imply distillable secret key"
     authors: ["Yu-Xuan Zhang"]
     id: "doi:10.5281/zenodo.25155795"
     location: "https://doi.org/10.5281/zenodo.25155795"
@@ -24,10 +24,12 @@ sources:
     relationship: formalizes
 status:
   scope: >-
-    The 32.K target is the exact PR-box value for every budget for the explicit
-    qutrit game. The 32.M target is strict Bell nonlocality and the per-record
-    guessing bound for finite causal local replays, with independent finite
-    private seeds and any finite number of independent boxes.
+    32.K proves the exact binary PR-box value for all budgets, with
+    measurable seed-conditioned scores, and a perfect qutrit strategy.
+    32.M proves the Bell violation, the normalized nonsignalling extension,
+    conservation of the independent label law under adaptive public interaction,
+    the guessing and total variation bounds, and impossibility of distilling
+    even one asymptotically reliable and secret bit.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -37,12 +39,14 @@ automation:
       framework: ChatGPT
 review:
   status: "unchecked"
-  notes: "No independent mathematical review is claimed."
+  notes: >-
+    ChatGPT wrote the Lean formalizations from the original manuscripts.
+    The author supervised the formalization process and organized the final code.
 fidelity:
   divergences: >-
-    The 32.M Lean theorem is stated in the finite local replay model; it does
-    not formalize termination or exhaustive coverage of an unrestricted
-    global scheduler.
+    Public communication is represented by finite binary trees with real
+    private branch weights. The per-record comparison applies to arbitrary
+    nonnegative local replay weights. The asymptotic criterion is total variation.
 alignment:
   statements:
     - source: "32.K: Exact binary PR-box value"
@@ -53,7 +57,7 @@ alignment:
       lean: QutritPR.Palomar.perfectQutritProjectiveStrategy
       module: Solution
       status: proved
-    - source: "32.M: Bell nonlocality and per-record obstruction"
+    - source: "32.M: Bell nonlocality and zero distillable key"
       lean: BellNoKey.bell_nonlocal_no_key
       module: Solution32M
       status: proved

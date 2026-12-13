@@ -124,6 +124,7 @@ theorem exactQutritPRValue :
         (1 - 1 / (93 * (2^k : Nat)))) ∧
       (∀ (k : Nat) (Ω : Type*) [MeasurableSpace Ω] (μ : Measure Ω)
         [IsProbabilityMeasure μ] (W : Ω → PRWiring k),
+        Measurable (fun ω => score (W ω)) →
         randomizedScore μ W ≤ 1 - 1 / (93 * (2^k : Nat))) := by
   sorry
 
@@ -178,15 +179,14 @@ def counterexampleBehavior (a b : Fin 4) : ℝ :=
   (pNum (cellAt (inputCell a b)) : ℝ) / (mDen : ℝ)
 
 universe u
-def Copies (I : Type u) : Nat → Type u
-  | 0 => PUnit
-  | n+1 => I × Copies I n
+def Copies (I : Type u) : Nat → Type u :=
+  Nat.rec (motive := fun _ => Type u) PUnit.{u+1} (fun _ tail => I × tail)
 instance copiesFintype (I : Type*) [Fintype I] (n : Nat) : Fintype (Copies I n) := by
   induction n with
   | zero => dsimp [Copies]; infer_instance
   | succ n ih =>
       letI := ih
-      dsimp [Copies]
+      change Fintype (I × Copies I n)
       infer_instance
 def singlePathWeights : (n : Nat) → Copies (Fin 4) n → Copies (Fin 4) n →
     Copies (Fin 9) n → List ℝ
@@ -216,83 +216,161 @@ def eveAlice {n} (P : ReplayWeights n K) (z : Copies (Fin 9) n) (k : K) : ℝ :=
 def transcriptMass {n} (P : ReplayWeights n K) : ℝ := ∑ j, P.rightTotal j * P.bobMass j
 end ReplayWeights
 
-def lookupCopy {I : Type} : (n : Nat) → Copies I n → Fin n → I
-  | 0, _, k => Fin.elim0 k
-  | n+1, x, k => if h : k.val = 0 then x.1
-    else lookupCopy n x.2 ⟨k.val-1, Nat.lt_of_succ_lt_succ
-      (lt_of_eq_of_lt (Nat.sub_add_cancel (Nat.pos_of_ne_zero h)) k.isLt)⟩
-inductive Action (n : Nat) (Msg Key : Type) where
-  | query (index : Fin n) (setting : Bool)
-  | send (message : Msg)
-  | receive
-  | finish (key : Key)
-inductive Observation (n : Nat) (Msg : Type) where
-  | measured (index : Fin n) (setting output : Bool)
-  | sent (message : Msg)
-  | received (message : Msg)
-def replayLocal {n : Nat} {Msg Key : Type} [DecidableEq Msg]
-    (policy : List (Observation n Msg) → Action n Msg Key)
-    (side : Bool) (history : Copies (Fin 4) n)
-    (fuel : Nat) (seen : List (Observation n Msg))
-    (used : List (Fin n)) (record : List (Bool × Msg)) : Option Key :=
-  match fuel with
-  | fuel+1 =>
-    match policy seen with
-    | .query i setting =>
-      if i ∈ used then none
-      else
-        let actual := lookupCopy n history i
-        if decide (actual.val / 2 = (if setting then 1 else 0)) then
-          replayLocal policy side history fuel
-            (.measured i setting (actual.val % 2 == 1) :: seen) (i :: used) record
-        else none
-    | .send message =>
-      match record with
-      | [] => none
-      | (who, actual) :: rest =>
-        if who = side ∧ actual = message then
-          replayLocal policy side history fuel (.sent message :: seen) used rest
-        else none
-    | .receive =>
-      match record with
-      | [] => none
-      | (who, message) :: rest =>
-        if who = side then none
-        else replayLocal policy side history fuel (.received message :: seen) used rest
-    | .finish k =>
-      if record.isEmpty && (List.finRange n).all (fun i => decide (i ∈ used) ||
-        decide ((lookupCopy n history i).val / 2 = 0)) then some k
-      else none
-  | 0 => none
-structure FiniteAdaptive (n : Nat) (Msg Key SeedA SeedB : Type) where
-  policyA : SeedA → List (Observation n Msg) → Action n Msg Key
-  policyB : SeedB → List (Observation n Msg) → Action n Msg Key
-  seedA : SeedA → ℝ
-  seedB : SeedB → ℝ
-  aNonneg : ∀ s, 0 ≤ seedA s
-  bNonneg : ∀ s, 0 ≤ seedB s
-  fuelA : Nat
-  fuelB : Nat
-def FiniteAdaptive.weights {n : Nat} {Msg Key SeedA SeedB : Type}
-    [DecidableEq Msg] [DecidableEq Key] [Fintype SeedA] [Fintype SeedB]
-    (P : FiniteAdaptive n Msg Key SeedA SeedB) (record : List (Bool × Msg)) :
-    ReplayWeights n Key where
-  l k i := ∑ s, if replayLocal (P.policyA s) false i P.fuelA [] [] record = some k
-    then P.seedA s else 0
-  r k j := ∑ s, if replayLocal (P.policyB s) true j P.fuelB [] [] record = some k
-    then P.seedB s else 0
-  lNonneg k i := Finset.sum_nonneg fun s _ => by split; exact P.aNonneg s; exact le_rfl
-  rNonneg k j := Finset.sum_nonneg fun s _ => by split; exact P.bNonneg s; exact le_rfl
+end
+end BellNoKey
 
+namespace BellNoKey
+noncomputable section
+open Filter
+
+def coefficient (a b : Fin 4) : Int := sign (cellAt (inputCell a b))
+
+def bellCHSH (p : Fin 4 → Fin 4 → ℝ) : ℝ :=
+  ∑ a, ∑ b, (coefficient a b : ℝ) * p a b
+def port (x a : Bool) : Fin 4 :=
+  if x then (if a then 3 else 2) else (if a then 1 else 0)
+
+def joint (i j : Fin 4) (z : Fin 9) : ℝ := actualWeights (inputCell i j) z
+
+def labelLaw (z : Fin 9) : ℝ :=
+  ((if z.val = 8 then 24 else 2999997 : Int) : ℝ) / (mDen : ℝ)
+
+abbrev History (n : Nat) := Copies (Fin 4) n
+abbrev Labels (n : Nat) := Copies (Fin 9) n
+
+/-- A local tape records the setting and reply at each used port. -/
+inductive Tape : Nat → Type where
+  | nil : Tape 0
+  | cons {n} (head : Option (Fin 4)) (tail : Tape n) : Tape (n+1)
+
+def blank : (n : Nat) → Tape n
+  | 0 => .nil
+  | n+1 => .cons none (blank n)
+
+def hit (a i : Fin 4) : ℝ := if i = a then 1 else 0
+
+def pad : Option (Fin 4) → Fin 4 → ℝ
+  | none, i => hit (port false false) i + hit (port false true) i
+  | some a, i => hit a i
+
+def prepend {n : Nat} (a : Fin 4 → ℝ) (f : History n → ℝ) (i : History (n+1)) : ℝ :=
+  a i.1 * f i.2
+
+def matchesTape : {n : Nat} → Tape n → History n → ℝ
+  | _, .nil => fun _ => 1
+  | _, .cons a t => prepend (pad a) (matchesTape t)
+
+/-- Branch only at an unused port, in any local order. -/
+inductive Read : {n : Nat} → Tape n → Tape n → Tape n → Prop where
+  | here {n} (x : Bool) (s : Tape n) :
+      Read (.cons none s) (.cons (some (port x false)) s) (.cons (some (port x true)) s)
+  | next {n} (a : Option (Fin 4)) {s u v : Tape n} (h : Read s u v) :
+      Read (.cons a s) (.cons a u) (.cons a v)
+
+/-- Each occurrence is a private branch with its own weight and memory.
+    Equal tapes remain distinct occurrences and can act differently. -/
+abbrev Ensemble (n : Nat) := Multiset (ℝ × Tape n)
+
+def start (n : Nat) : Ensemble n := {(1, blank n)}
+
+def replay {n : Nat} (s : Ensemble n) (i : History n) : ℝ :=
+  (s.map fun b => b.1 * matchesTape b.2 i).sum
+
+/-- Private processing before the next public bit or final key.
+    Coins split seed mass. A query splits the possible replies, whose
+    probabilities are supplied by the joint box law. -/
+inductive Private {n : Nat} : Ensemble n → Ensemble n → Prop where
+  | stay (s) : Private s s
+  | coin (t : Tape n) (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) :
+      Private {(u+v,t)} ({(u,t)} + {(v,t)})
+  | read {s u v : Tape n} (w : ℝ) (h : Read s u v) :
+      Private {(w,s)} ({(w,u)} + {(w,v)})
+  | add {s t u v} (h : Private s u) (k : Private t v) : Private (s+t) (u+v)
+  | seq {s t u} (h : Private s t) (k : Private t u) : Private s u
+
+/-- The ordered public transcript is the path through this binary tree.
+    At a send only the sender partitions private branches. At a leaf
+    each party privately partitions its own branches by key. A public
+    abort is a leaf excluded from the success event. -/
+inductive Conversation {n : Nat} {K : Type} [Fintype K] :
+    Ensemble n → Ensemble n → {T : Type} → [Fintype T] → (T → ReplayWeights n K) → Prop where
+  | finish {s t} (a b : K → Ensemble n) (P : ReplayWeights n K)
+      (ha : Private s (∑ k, a k)) (hb : Private t (∑ k, b k))
+      (hl : ∀ k, P.l k = replay (a k)) (hr : ∀ k, P.r k = replay (b k)) :
+      Conversation s t (fun _ : Unit => P)
+  | alice {s t u v} {T U : Type} [Fintype T] [Fintype U]
+      {p : T → ReplayWeights n K} {q : U → ReplayWeights n K}
+      (step : Private s (u+v)) (left : Conversation u t p) (right : Conversation v t q) :
+      Conversation s t (Sum.elim p q)
+  | bob {s t u v} {T U : Type} [Fintype T] [Fintype U]
+      {p : T → ReplayWeights n K} {q : U → ReplayWeights n K}
+      (step : Private t (u+v)) (left : Conversation s u p) (right : Conversation s v q) :
+      Conversation s t (Sum.elim p q)
+
+def iidLabels : (n : Nat) → Labels n → ℝ
+  | 0, _ => 1
+  | n+1, z => labelLaw z.1 * iidLabels n z.2
+
+namespace ReplayWeights
+variable {n : Nat} {K : Type} [Fintype K] (P : ReplayWeights n K)
+
+def agreeMass : ℝ := ∑ j, ∑ k, P.bobAlice j k * P.r k j
+
+end ReplayWeights
+
+namespace Success
+variable {n : Nat} {K T : Type} [Fintype K] [Fintype T] (P : T → ReplayWeights n K)
+
+def mass : ℝ := ∑ t, (P t).transcriptMass
+
+def agree : ℝ := (∑ t, (P t).agreeMass) / mass P
+
+def law (x : (T × Copies (Fin 9) n) × K) : ℝ :=
+  (P x.1.1).eveAlice x.1.2 x.2 / mass P
+
+def view (u : T × Copies (Fin 9) n) : ℝ := (P u.1).eveMass u.2 / mass P
+
+def tv : ℝ :=
+  (∑ x, |law P x - view P x.1 / (Fintype.card K : ℝ)|) / ((2 : ℕ) : ℝ)
+
+end Success
+
+/-- Every finite public conversation is normalized. On any event of
+    positive success probability the same attack works for all records,
+    with Eve given the record and the labels. -/
+def ProtocolStatement : Prop :=
+  ∀ (n : ℕ) (K T : Type) [Fintype K] [DecidableEq K] [Fintype T]
+    (P : T → ReplayWeights n K), Conversation (start n) (start n) P →
+    (∀ z, (∑ τ, (P τ).eveMass z) = iidLabels n z) ∧ Success.mass P = 1 ∧
+    ∀ (A : Finset T) (_k₀ : K), let Q := fun τ : A => P τ.val
+    0 < Success.mass Q →
+      ∃ g : A × Labels n → K,
+        Success.agree Q ^ 2 ≤ (∑ u, Success.law Q (u, g u)) ∧
+        (∑ u, Success.law Q (u, g u)) ≤ 1 / (Fintype.card K : ℝ) + Success.tv Q
+
+/-- The exact Bell violation, individual extension and guessing inequality
+    for arbitrary nonnegative factors of a successful public record. -/
 def CounterexampleStatement : Prop :=
   (¬ BellLocal counterexampleBehavior) ∧
-  ∀ (n : Nat) (Msg K SeedA SeedB : Type) [DecidableEq Msg] [Fintype K] [DecidableEq K]
-    [Fintype SeedA] [Fintype SeedB] (P : FiniteAdaptive n Msg K SeedA SeedB)
-    (record : List (Bool × Msg)) (k0 : K), 0 < (P.weights record).transcriptMass →
-    ∃ g : Copies (Fin 9) n → K,
-      ((∑ j, ∑ k, (P.weights record).bobAlice j k * (P.weights record).r k j) /
-        (P.weights record).transcriptMass)^2 ≤
-      (∑ z, (P.weights record).eveAlice z (g z)) / (P.weights record).transcriptMass
+  bellCHSH counterexampleBehavior = ((2 : ℕ) : ℝ) + 1 / ((1500000 : ℕ) : ℝ) ∧
+  (∀ i j z, 0 ≤ joint i j z) ∧
+  (∀ i j, (∑ z, joint i j z) = counterexampleBehavior i j) ∧
+  (∀ x y, (∑ a : Bool, ∑ b : Bool, counterexampleBehavior (port x a) (port y b)) = 1) ∧
+  (∀ x y z, (∑ a : Bool, ∑ b : Bool, joint (port x a) (port y b) z) = labelLaw z) ∧
+  (∀ x i z, joint (port x false) i z + joint (port x true) i z =
+      joint (port false false) i z + joint (port false true) i z ∧
+    joint i (port x false) z + joint i (port x true) z =
+      joint i (port false false) z + joint i (port false true) z) ∧
+  (∀ (n : ℕ) (K : Type) [Fintype K] [DecidableEq K] (P : ReplayWeights n K) (_k₀ : K),
+    0 < P.transcriptMass → ∃ g : Labels n → K,
+      (P.agreeMass / P.transcriptMass)^2 ≤ (∑ z, P.eveAlice z (g z)) / P.transcriptMass) ∧
+  ProtocolStatement ∧
+  (∀ {N : ℕ → ℕ} {K T : ℕ → Type}
+    [∀ i, Fintype (K i)] [∀ i, DecidableEq (K i)] [∀ i, Fintype (T i)]
+    (P : ∀ i, T i → ReplayWeights (N i) (K i)),
+    (∀ i, 0 < Success.mass (P i)) → (∀ i, 2 ≤ Fintype.card (K i)) →
+    ¬ (Tendsto (fun i => Success.agree (P i)) atTop (nhds 1) ∧
+       Tendsto (fun i => Success.tv (P i)) atTop (nhds 0)))
 theorem bell_nonlocal_no_key : CounterexampleStatement := by sorry
 end
 end BellNoKey

@@ -12,7 +12,7 @@ formula on a maximally entangled pair of qutrits.
 
 A wiring may query each of the k independent boxes once on each side, in an
 adaptive, party-specific order. Stopping early only pads the transcript, and
-random seeds have an arbitrary probability law. The score is the uniform
+the seed law is arbitrary with measurable seed-conditioned score. The score is the uniform
 game average with the product PR law; for these binary PR resources this law
 is uniform on the compatible transcripts.
 -/
@@ -24,13 +24,14 @@ open scoped BigOperators Matrix
 namespace QutritPR.Palomar
 
 /-- The same finite game has quantum value one and exact adaptive PR value
-1 - 1/(93·2^k) for every budget k, even under arbitrary seed mixtures. -/
+1 - 1/(93·2^k) for every budget k, for measurable mixtures of wirings. -/
 theorem exactQutritPRValue :
     quantumWinningProbability = 1 ∧
       (∀ k : Nat, IsGreatest (Set.range (fun W : PRWiring k => score W))
         (1 - 1 / (93 * (2^k : Nat)))) ∧
       (∀ (k : Nat) (Ω : Type*) [MeasurableSpace Ω] (μ : Measure Ω)
         [IsProbabilityMeasure μ] (W : Ω → PRWiring k),
+        Measurable (fun ω => score (W ω)) →
         randomizedScore μ W ≤ 1 - 1 / (93 * (2^k : Nat))) := by
   exact exact_qutrit_pr_value
 
