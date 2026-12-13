@@ -2,8 +2,11 @@ version: "v0.4"
 project:
   name: "Vienna 32.K and 32.M: two Bell nonlocality results"
   description: >-
-    Exact binary PR-box cost of an explicit qutrit game, and a nonsignalling
-    Bell-nonlocal behavior with zero distillable key under an individual attack.
+    For an explicit qutrit Bell game, the quantum score is one and the optimal
+    score using at most k binary PR boxes is 1 − 1/(93·2^k). A second result gives
+    a CHSH-violating behavior with a fixed nonsignalling extension under which
+    finite adaptive protocols cannot distill even one bit with vanishing
+    disagreement and secrecy errors.
   authors: ["Yu-Xuan Zhang"]
   responsible_maintainers: ["Yu-Xuan Zhang"]
   license: MIT
@@ -39,9 +42,6 @@ automation:
       framework: ChatGPT
 review:
   status: "unchecked"
-  notes: >-
-    ChatGPT wrote the Lean formalizations from the original manuscripts.
-    The author supervised the formalization process and organized the final code.
 fidelity:
   divergences: >-
     Public communication is represented by finite binary trees with real
