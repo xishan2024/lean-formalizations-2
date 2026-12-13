@@ -1,0 +1,59 @@
+version: "v0.4"
+project:
+  name: "Vienna 32.K and 32.M: two Bell nonlocality results"
+  description: >-
+    Exact binary PR-box cost of an explicit qutrit game, and a nonsignalling
+    Bell-nonlocal counterexample with a quantitative key-agreement obstruction.
+  authors: ["Yu-Xuan Zhang"]
+  responsible_maintainers: ["Yu-Xuan Zhang"]
+  license: MIT
+classification:
+  arxiv: ["quant-ph"]
+sources:
+  - title: "Exact PR-box cost of a qutrit Bell game"
+    authors: ["Yu-Xuan Zhang"]
+    id: "doi:10.5281/zenodo.25155747"
+    location: "https://doi.org/10.5281/zenodo.25155747"
+    type: technical-note
+    relationship: formalizes
+  - title: "Bell nonlocality without secret key"
+    authors: ["Yu-Xuan Zhang"]
+    id: "doi:10.5281/zenodo.25155795"
+    location: "https://doi.org/10.5281/zenodo.25155795"
+    type: technical-note
+    relationship: formalizes
+status:
+  scope: >-
+    The 32.K target is the exact PR-box value for every budget for the explicit
+    qutrit game. The 32.M target is strict Bell nonlocality and the per-record
+    guessing bound for finite causal local replays, with independent finite
+    private seeds and any finite number of independent boxes.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: agent
+      framework: ChatGPT
+review:
+  status: "unchecked"
+  notes: "No independent mathematical review is claimed."
+fidelity:
+  divergences: >-
+    The 32.M Lean theorem is stated in the finite local replay model; it does
+    not formalize termination or exhaustive coverage of an unrestricted
+    global scheduler.
+alignment:
+  statements:
+    - source: "32.K: Exact binary PR-box value"
+      lean: QutritPR.Palomar.exactQutritPRValue
+      module: Solution
+      status: proved
+    - source: "32.K: Perfect qutrit projective realization"
+      lean: QutritPR.Palomar.perfectQutritProjectiveStrategy
+      module: Solution
+      status: proved
+    - source: "32.M: Bell nonlocality and per-record obstruction"
+      lean: BellNoKey.bell_nonlocal_no_key
+      module: Solution32M
+      status: proved

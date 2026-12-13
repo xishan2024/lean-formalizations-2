@@ -1,0 +1,129 @@
+
+module
+
+public import BellNoKeyHistory
+public import BellNoKeyCollision
+
+@[expose] public section
+noncomputable section
+open Matrix
+open scoped BigOperators
+namespace BellNoKey
+
+variable {K : Type} [Fintype K]
+
+/-- Complete local playback weights on a fixed public record. Each local
+    history includes all inputs and outputs; its weight may depend on the
+    entire history, not separately on copies.  l/r may also depend on a
+    candidate local key value. -/
+structure ReplayWeights (n : Nat) (K : Type) where
+  l : K → Copies (Fin 4) n → ℝ
+  r : K → Copies (Fin 4) n → ℝ
+  lNonneg : ∀ k i, 0 ≤ l k i
+  rNonneg : ∀ k j, 0 ≤ r k j
+
+namespace ReplayWeights
+
+def leftTotal {n} (P : ReplayWeights n K) (i : Copies (Fin 4) n) : ℝ := ∑ k, P.l k i
+def rightTotal {n} (P : ReplayWeights n K) (j : Copies (Fin 4) n) : ℝ := ∑ k, P.r k j
+
+def bobMass {n} (P : ReplayWeights n K) (j : Copies (Fin 4) n) : ℝ :=
+  ∑ z, rowMass (exactHistoryTable n) P.leftTotal j z
+
+def bobAlice {n} (P : ReplayWeights n K) (j : Copies (Fin 4) n) (k : K) : ℝ :=
+  ∑ z, rowMass (exactHistoryTable n) (P.l k) j z
+
+def eveMass {n} (P : ReplayWeights n K) (z : Copies (Fin 9) n) : ℝ :=
+  ∑ j, P.rightTotal j * rowMass (exactHistoryTable n) P.leftTotal j z
+
+def eveAlice {n} (P : ReplayWeights n K) (z : Copies (Fin 9) n) (k : K) : ℝ :=
+  ∑ j, P.rightTotal j * rowMass (exactHistoryTable n) (P.l k) j z
+
+def transcriptMass {n} (P : ReplayWeights n K) : ℝ := ∑ j, P.rightTotal j * P.bobMass j
+
+theorem leftTotal_nonneg {n} (P : ReplayWeights n K) (i) : 0 ≤ P.leftTotal i :=
+  Finset.sum_nonneg fun k _ => P.lNonneg k i
+
+theorem rightTotal_nonneg {n} (P : ReplayWeights n K) (i) : 0 ≤ P.rightTotal i :=
+  Finset.sum_nonneg fun k _ => P.rNonneg k i
+
+theorem supported {n} (P : ReplayWeights n K) (k i) :
+    P.leftTotal i = 0 → P.l k i = 0 := fun h =>
+  (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => P.lNonneg k i)).mp h k
+    (Finset.mem_univ k)
+
+theorem bobAlice_sum {n} (P : ReplayWeights n K) (j) :
+    (∑ k, P.bobAlice j k) = P.bobMass j := by
+  simp only [bobAlice, bobMass, rowMass, leftTotal, Finset.sum_mul]
+  conv_lhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun z _ => ?_
+  rw [Finset.sum_comm]
+
+theorem eveAlice_sum {n} (P : ReplayWeights n K) (z) :
+    (∑ k, P.eveAlice z k) = P.eveMass z := by
+  simp only [eveAlice, eveMass, rowMass, leftTotal, Finset.sum_mul, Finset.mul_sum]
+  conv_lhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Finset.sum_comm]
+
+theorem bobAlice_nonneg {n} (P : ReplayWeights n K) (j k) :
+    0 ≤ P.bobAlice j k :=
+  Finset.sum_nonneg fun z _ => rowMass_nonnegative _ _ (P.lNonneg k) j z
+theorem eveAlice_nonneg {n} (P : ReplayWeights n K) (z k) :
+    0 ≤ P.eveAlice z k :=
+  Finset.sum_nonneg fun j _ => mul_nonneg (P.rightTotal_nonneg j)
+    (rowMass_nonnegative _ _ (P.lNonneg k) j z)
+
+theorem bobMass_nonneg {n} (P : ReplayWeights n K) (j) : 0 ≤ P.bobMass j := by
+  rw [← P.bobAlice_sum]
+  exact Finset.sum_nonneg fun k _ => P.bobAlice_nonneg j k
+theorem eveMass_nonneg {n} (P : ReplayWeights n K) (z) : 0 ≤ P.eveMass z := by
+  rw [← P.eveAlice_sum]
+  exact Finset.sum_nonneg fun k _ => P.eveAlice_nonneg z k
+
+end ReplayWeights
+
+theorem posterior_nonnegative [DecidableEq K] (k0 : K) (u : K → ℝ) (q : ℝ)
+    (hq : 0 ≤ q) (hu : ∀ k, 0 ≤ u k) (k : K) : 0 ≤ posterior k0 u q k := by
+  unfold posterior
+  split
+  · split <;> norm_num
+  · exact div_nonneg (hu k) hq
+
+/-- Per-record key agreement cannot beat Eve's optimal guess probability
+    against this explicit Bell behavior, for arbitrary finite local replay
+    weights, arbitrary positive-probability public record, and arbitrary
+    number of independent copies. -/
+theorem explicit_no_key_fixed_record [DecidableEq K]
+    {n : Nat} (P : ReplayWeights n K) (k0 : K) (hτ : 0 < P.transcriptMass)
+    (bestE : Copies (Fin 9) n → ℝ)
+    (hbest : ∀ z k, posterior k0 (P.eveAlice z) (P.eveMass z) k ≤ bestE z) :
+    (∑ j, (P.rightTotal j * P.bobMass j / P.transcriptMass) *
+      (∑ k, posterior k0 (P.bobAlice j) (P.bobMass j) k *
+        posterior k0 (fun l => P.r l j) (P.rightTotal j) k))^2 ≤
+    ∑ z, (P.eveMass z / P.transcriptMass) * bestE z := by
+  have hcol := all_key_collision (exactHistoryTable n) P.l P.rightTotal
+    P.lNonneg P.rightTotal_nonneg P.leftTotal P.leftTotal_nonneg P.supported
+    (fun k => actualHistoryCommon n P.leftTotal (P.l k) P.leftTotal_nonneg (P.supported k))
+  have hcomp := normalizeCollision k0 P.bobMass P.eveMass P.rightTotal P.bobAlice
+    P.eveAlice P.transcriptMass hτ hcol
+  refine guessing_ge_agreement_sq
+    (fun j => P.rightTotal j * P.bobMass j / P.transcriptMass)
+    (fun z => P.eveMass z / P.transcriptMass)
+    (fun j => posterior k0 (P.bobAlice j) (P.bobMass j))
+    (fun j => posterior k0 (fun l => P.r l j) (P.rightTotal j))
+    (fun z => posterior k0 (P.eveAlice z) (P.eveMass z))
+    bestE (fun j => div_nonneg (mul_nonneg (P.rightTotal_nonneg j) (P.bobMass_nonneg j)) hτ.le)
+    ?_ (fun z => div_nonneg (P.eveMass_nonneg z) hτ.le)
+    (fun j => posterior_nonnegative _ _ _ (P.rightTotal_nonneg j) (fun k => P.rNonneg k j))
+    (fun j => posteriorNorm _ _ _ rfl)
+    (fun z => posterior_nonnegative _ _ _ (P.eveMass_nonneg z) (P.eveAlice_nonneg z))
+    (fun z => posteriorNorm _ _ _ (P.eveAlice_sum z))
+    hbest hcomp
+  rw [← Finset.sum_div]
+  exact div_self (ne_of_gt hτ)
+
+end BellNoKey
+end
+end
+

@@ -1,0 +1,28 @@
+name = "qutrit_pr"
+version = "0.1.0"
+defaultTargets = ["QutritPR", "Solution", "Vienna32KM"]
+
+[[lean_lib]]
+name = "QutritPR"
+roots = ["Game", "Geometry", "Wiring", "Carry", "CarryWiring", "Upper", "Strategy", "Physical", "BellValue"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+
+[[lean_lib]]
+name = "Vienna32KM"
+roots = ["BellNoKeyAdaptive", "BellNoKeyAnalysis", "BellNoKeyBlock", "BellNoKeyCertificate", "BellNoKeyCollision", "BellNoKeyCommon", "BellNoKeyCopies", "BellNoKeyGuesser", "BellNoKeyHistory", "BellNoKeyLift", "BellNoKeyMatrix", "BellNoKeyOverall", "BellNoKeyPauli", "BellNoKeyRectangular", "BellNoKeyResult", "BellNoKeySecurity", "BellNoKeySeparate", "BellNoKeyTensor", "BellNoKeyTimeline", "BellNoKeyTyped", "BellNoKeyViolation", "Challenge32M", "Solution32M", "Vienna32KM"]
+
+[[lean_lib]]
+name = "ComparatorChallenge"
+roots = ["ComparatorChallenge"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"

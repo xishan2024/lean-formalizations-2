@@ -1,0 +1,15 @@
+{
+  "challenge_module": "ComparatorChallenge",
+  "solution_module": "Vienna32KM",
+  "theorem_names": [
+    "QutritPR.Palomar.exactQutritPRValue",
+    "QutritPR.Palomar.perfectQutritProjectiveStrategy",
+    "BellNoKey.bell_nonlocal_no_key"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
