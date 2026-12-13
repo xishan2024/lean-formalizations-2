@@ -40,8 +40,11 @@ automation:
   methods:
     - method: agent
       framework: ChatGPT
+      tool_setup: Lean and Mathlib with AI-assisted proof development and checking.
+      prompting_notes: Mathematical scope and source interpretation were guided by the maintainer.
 review:
-  status: "unchecked"
+  status: maintainer-reviewed
+  notes: The maintainer reviewed and edited the proof source.
 fidelity:
   divergences: >-
     Public communication is represented by finite binary trees with real
