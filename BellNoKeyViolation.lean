@@ -10,9 +10,8 @@ noncomputable section
 open scoped BigOperators
 namespace BellNoKey
 
-def inputBit (i : Fin 4) : Fin 2 := ⟨i.val / 2, by
-  have h := i.isLt
-  omega⟩
+def inputBit (i : Fin 4) : Fin 2 :=
+  ⟨i.val / 2, (Nat.div_lt_iff_lt_mul (by decide : 0 < 2)).2 i.isLt⟩
 def outcomeBit (i : Fin 4) : Bool := i.val % 2 == 1
 
 abbrev Strategy := (Fin 2 → Bool) × (Fin 2 → Bool)

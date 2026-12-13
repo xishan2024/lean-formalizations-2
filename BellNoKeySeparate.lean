@@ -12,11 +12,12 @@ namespace BellNoKey
 
 def localOutcome (i : Fin 4) : Int := if i.val % 2 == 0 then -1 else 1
 
+theorem inputCell_lt : ∀ a b : Fin 4,
+    (a.val / 2) * 8 + (b.val / 2) * 4 + (a.val % 2) * 2 + b.val % 2 < 16 := by
+  decide
+
 def inputCell (a b : Fin 4) : Fin 16 :=
-  ⟨(a.val / 2) * 8 + (b.val / 2) * 4 + (a.val % 2) * 2 + b.val % 2, by
-    have ha := a.isLt
-    have hb := b.isLt
-    omega⟩
+  ⟨(a.val / 2) * 8 + (b.val / 2) * 4 + (a.val % 2) * 2 + b.val % 2, inputCell_lt a b⟩
 
 def dims (c : Fin 9) : Nat := if c.val = 8 then 2 else 1
 instance (c : Fin 9) : NeZero (dims c) := by

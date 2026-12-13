@@ -14,7 +14,8 @@ namespace BellNoKey
 def lookupCopy {I : Type} : (n : Nat) → Copies I n → Fin n → I
   | 0, _, k => Fin.elim0 k
   | n+1, x, k => if h : k.val = 0 then x.1
-    else lookupCopy n x.2 ⟨k.val-1, by have hh := k.isLt; omega⟩
+    else lookupCopy n x.2 ⟨k.val-1, Nat.lt_of_succ_lt_succ
+      (lt_of_eq_of_lt (Nat.sub_add_cancel (Nat.pos_of_ne_zero h)) k.isLt)⟩
 
 inductive Action (n : Nat) (Msg Key : Type) where
   | query (index : Fin n) (setting : Bool)
@@ -36,7 +37,6 @@ def replayLocal {n : Nat} {Msg Key : Type} [DecidableEq Msg]
     (fuel : Nat) (seen : List (Observation n Msg))
     (used : List (Fin n)) (record : List (Bool × Msg)) : Option Key :=
   match fuel with
-  | 0 => none
   | fuel+1 =>
     match policy seen with
     | .query i setting =>
@@ -64,6 +64,7 @@ def replayLocal {n : Nat} {Msg Key : Type} [DecidableEq Msg]
       if record.isEmpty && (List.finRange n).all (fun i => decide (i ∈ used) ||
         decide ((lookupCopy n history i).val / 2 = 0)) then some k
       else none
+  | 0 => none
 
 /-- Independent finite private seed laws. The policy may use the complete
     causal local observations and its seed, but not the remote private

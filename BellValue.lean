@@ -11,10 +11,31 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 namespace QutritPR
 open MeasureTheory
 
+def tapeWins {k : Nat} (W : PRWiring k) (i : Incidence) (u : Fin k → Bool) : Prop :=
+  let a := W.alice i.1
+  let b := W.bob (ray i.1 i.2)
+  (a.output u = i.2) ↔ b.output (b.respond (a.inputs u) u) = true
+
+noncomputable def tapeLossCount {k : Nat} (W : PRWiring k) : Nat := by
+  classical
+  exact (Finset.univ.filter fun p : Incidence × (Fin k → Bool) => ¬ tapeWins W p.1 p.2).card
+
+theorem tapeLossCount_eq {k : Nat} (W : PRWiring k) :
+    tapeLossCount W = lossCount W.coupled := by
+  classical
+  let e := Equiv.prodCongr (Equiv.refl Incidence) (index k)
+  unfold tapeLossCount lossCount
+  refine Finset.card_equiv e ?_
+  rintro ⟨i, u⟩
+  rw [Finset.mem_filter, Finset.mem_filter]
+  simp only [Finset.mem_univ, true_and, e, Equiv.prodCongr_apply, Prod.map_apply,
+    Equiv.refl_apply, wins, PRWiring.coupled, Equiv.trans_apply, Equiv.symm_apply_apply,
+    Wiring.replyEquiv_apply, tapeWins]
+
 /-- The win probability with uniform independent scored incidence and uniform
 compatible PR transcript. Each physical product-law atom has equal weight. -/
 noncomputable def score {k : Nat} (W : PRWiring k) : ℝ :=
-  1 - (lossCount W.coupled : ℝ) / (93 * (2^k : Nat))
+  1 - (tapeLossCount W : ℝ) / ((93 : Nat) * (2^k : Nat))
 
 noncomputable def cap (k : Nat) : ℝ := 1 - 1 / (93 * (2^k : Nat))
 
@@ -27,6 +48,7 @@ theorem score_nonneg (k : Nat) (W : PRWiring k) : 0 ≤ score W := by
         Finset.card_le_card (Finset.filter_subset _ _)
       _ = _ := by simp [incidence_count]
   unfold score
+  rw [tapeLossCount_eq]
   have hd : (0 : ℝ) < 93 * ((2^k : Nat) : ℝ) := by positivity
   apply sub_nonneg.mpr
   apply (div_le_iff₀ hd).2
@@ -35,12 +57,13 @@ theorem score_nonneg (k : Nat) (W : PRWiring k) : 0 ≤ score W := by
 
 theorem score_bound (k : Nat) (W : PRWiring k) : score W ≤ cap k := by
   unfold score cap
+  rw [tapeLossCount_eq]
   apply sub_le_sub_left
   apply div_le_div_of_nonneg_right _ (by positivity)
   exact_mod_cast everyWiringLoses k W
 
 theorem score_optimal (k : Nat) : score (optimalWiring k) = cap k := by
-  simp [score, cap, anOptimalWiring]
+  simp [score, tapeLossCount_eq, cap, anOptimalWiring]
 
 /-- A randomized strategy is an arbitrary probability law of seed-conditioned
 deterministic local wirings. The seed is independent of the game questions
