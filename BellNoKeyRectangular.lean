@@ -82,7 +82,8 @@ theorem weightedRow_zero (T : MomentTable (A × B) I Z) (f d : A → ℝ)
     · simp [hi]
 
 /-- Equation (7) for a moment table with the separated-product common-vector
-    condition, for arbitrary weights of a fixed complete local replay. -/
+    condition, nonnegative replay weights f and g, and d vanishing wherever f
+    vanishes. -/
 theorem rectangular_table_comparison (T : MomentTable (A × B) I Z)
     (f d : A → ℝ) (g : B → ℝ) (hf : ∀ i, 0 ≤ f i) (hg : ∀ j, 0 ≤ g j)
     (hd : ∀ i, f i = 0 → d i = 0)

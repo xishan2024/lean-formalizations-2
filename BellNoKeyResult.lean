@@ -121,10 +121,10 @@ theorem posterior_nonnegative [DecidableEq K] (k0 : K) (u : K → ℝ) (q : ℝ)
   · split <;> norm_num
   · exact div_nonneg (hu k) hq
 
-/-- Per-record key agreement cannot beat Eve's optimal guess probability
-    against this explicit Bell behavior, for arbitrary finite local replay
-    weights, arbitrary positive-probability public record, and arbitrary
-    number of independent copies. -/
+/-- For this explicit Bell behavior, the square of the per-record key
+    agreement probability is at most Eve's guessing bound averaged over
+    her labels, for arbitrary finite local replay weights, any public record
+    of positive probability, and any number of independent copies. -/
 theorem explicit_no_key_fixed_record [DecidableEq K]
     {n : Nat} (P : ReplayWeights n K) (k0 : K) (hτ : 0 < P.transcriptMass)
     (bestE : Copies (Fin 9) n → ℝ)

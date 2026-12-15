@@ -66,7 +66,7 @@ def replayLocal {n : Nat} {Msg Key : Type} [DecidableEq Msg]
       else none
   | 0 => none
 
-/-- Independent finite private seed laws. The policy may use the complete
+/-- Independent finite nonnegative private-seed weights. The policy may use the complete
     causal local observations and its seed, but not the remote private
     history. Public messages are authenticated and explicitly ordered. -/
 structure FiniteAdaptive (n : Nat) (Msg Key SeedA SeedB : Type) where
@@ -90,7 +90,7 @@ def FiniteAdaptive.weights {n : Nat} {Msg Key SeedA SeedB : Type}
   lNonneg k i := Finset.sum_nonneg fun s _ => by split; exact P.aNonneg s; exact le_rfl
   rNonneg k j := Finset.sum_nonneg fun s _ => by split; exact P.bNonneg s; exact le_rfl
 
-/-- Full probability weight for any fixed padded complete pair of
+/-- Total path weight for any fixed padded complete pair of
     local histories, label string, public record, and two output keys.
     The exact attack's weight includes the independent, possibly
     asynchronously queried box responses. -/

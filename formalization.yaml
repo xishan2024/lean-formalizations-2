@@ -15,14 +15,14 @@ classification:
 sources:
   - title: "Exact PR-box cost of a qutrit Bell game"
     authors: ["Yu-Xuan Zhang"]
-    id: "doi:10.5281/zenodo.25155747"
-    location: "https://doi.org/10.5281/zenodo.25155747"
+    id: "doi:10.5281/zenodo.25088165"
+    location: "https://doi.org/10.5281/zenodo.25088165"
     type: technical-note
     relationship: formalizes
   - title: "Bell nonlocality does not imply distillable secret key"
     authors: ["Yu-Xuan Zhang"]
-    id: "doi:10.5281/zenodo.25155795"
-    location: "https://doi.org/10.5281/zenodo.25155795"
+    id: "doi:10.5281/zenodo.25155794"
+    location: "https://doi.org/10.5281/zenodo.25155794"
     type: technical-note
     relationship: formalizes
 status:
@@ -40,7 +40,7 @@ automation:
   methods:
     - method: agent
       framework: ChatGPT
-      tool_setup: Lean and Mathlib with AI-assisted proof development and checking.
+      tool_setup: The formalization used Lean and Mathlib. AI’s role was to help translate the source material into Lean. The maintainer personally checked the resulting code.
       prompting_notes: Mathematical scope and source interpretation were guided by the maintainer.
 review:
   status: maintainer-reviewed

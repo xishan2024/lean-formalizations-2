@@ -6,7 +6,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 @[expose] public section
 
-/-! The signed-incidence obstruction, valid without assumptions on the coupling. -/
+/-! The signed-incidence obstruction for the permutation couplings in this model. -/
 
 namespace QutritPR
 open scoped BigOperators
@@ -51,7 +51,7 @@ theorem insoluble (m : ZMod 3) (hm : m ≠ 0) (n : Ray → ZMod 3)
         _ = _ := by simp only [f, degreeMod, Finset.sum_mul]
     _ = 0 := by simp [degreeMod_zero]
 
-/-- An arbitrary question-dependent coupling with a uniform seed on each side.
+/-- A question-dependent permutation coupling with a uniform finite seed on each side.
 A reversible coupling is stronger than needed for the upper bound and covers
 the actual PR transcript couplings proved by the wiring semantics. -/
 structure Coupled (m : Nat) where

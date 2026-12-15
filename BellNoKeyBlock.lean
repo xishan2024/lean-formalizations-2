@@ -25,8 +25,8 @@ theorem common_vector_on_block {U V J : Type*}
       F.mul_nonsing_inv_cancel_left L hF, Matrix.mul_one]
 
 
-/-- A sum of factors each either zero or positive definite is nonsingular
-    whenever some nonzero factor has positive weight. Otherwise the sum with
+/-- A weighted sum of zero or positive-definite factors is nonsingular if all
+    weights are nonnegative and at least one nonzero factor has positive weight. Otherwise the sum with
     any coefficients supported on the same histories is also zero. -/
 theorem nonnegative_weighted_block_cases {I U : Type*} [Fintype I] [Fintype U]
     [DecidableEq U]

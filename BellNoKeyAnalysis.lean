@@ -50,8 +50,8 @@ theorem comparison_of_moments {Z J : Type*} [Fintype Z] [Fintype J]
     _ ≤ ∑ z, uZ z ^ 2 / qZ z :=
       Finset.sum_le_sum fun z _ => quadratic_minorant _ _ _ (hqZ z) (hzZ z)
 
-/-- Posterior agreement on a fixed history, bounded by Alice's collision
-    probability. Bob may randomize independently on that history. -/
+/-- On a fixed history, the square of the posterior agreement probability is
+    bounded by Alice's collision probability. Bob may randomize independently on that history. -/
 theorem agreement_history {K : Type*} [Fintype K] (p q : K → ℝ)
     (hq : ∀ k, 0 ≤ q k) (hqsum : (∑ k, q k) = 1) :
     (∑ k, p k * q k) ^ 2 ≤ ∑ k, p k ^ 2 := by
@@ -134,7 +134,8 @@ theorem normalized_rectangle {A B : Type*} [Fintype A] [Fintype B]
       (f a / ∑ k, f k) * (g b / ∑ l, g l) := by
   rw [div_mul_div_comm]
 
-/-- A nonempty uniform key's ideal guess probability is at most one half;
+/-- A uniform key with at least two possible values has an ideal guess
+    probability of at most one half;
     any protocol that hopes to agree with small error must fail secrecy. -/
 theorem finite_security_gap (agree guess δ pIdeal : ℝ)
     (hLower : agree ^ 2 ≤ guess) (hUpper : guess ≤ pIdeal + δ)

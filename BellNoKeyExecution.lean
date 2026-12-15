@@ -10,7 +10,7 @@ namespace BellNoKey
 
 variable {n : Nat} {K T : Type} [Fintype K] [Fintype T]
 
-/-- Probability of the current public path and Eve's label string. -/
+/-- Weight of the current public path and Eve's label string. -/
 def path (s t : Ensemble n) (z : Labels n) : ℝ :=
   ∑ j, replay t j * historyRowMass (replay s) j z
 
